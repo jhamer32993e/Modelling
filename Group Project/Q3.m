@@ -4,11 +4,11 @@ y0 = [0.1; 0.1; 0.1]; % positive initial conditions: M, FC, FN
 vsMin = 1.6;
 
 vsMax1 = 2.25;
-[t1, y1] = ode45(@(t,y) GonzeRHSPiecewise(t,y, vsMin, vsMax1), tspan, y0, odeset('MaxStep', 0.5));
+[t1, y1] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsMax1), tspan, y0, odeset('MaxStep', 0.5));
 vsSin1 = (vsMax1 + vsMin)/2 + (vsMax1 - vsMin)/2 * sin((pi/12)*t1);
 
 vsMax2 = 3.1;
-[t2, y2] = ode45(@(t,y) GonzeRHSPiecewise(t,y, vsMin, vsMax2), tspan, y0, odeset('MaxStep', 0.5));
+[t2, y2] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsMax2), tspan, y0, odeset('MaxStep', 0.5));
 vsSin2 = (vsMax2 + vsMin)/2 + (vsMax2 - vsMin)/2 * sin((pi/12)*t2);
 
 
