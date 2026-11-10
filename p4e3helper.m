@@ -4,7 +4,7 @@ k = k_in;
 m = m_in; 
 c = c_in; 
 
-tspan = linspace(0, 5000, 1000); % Extended time to let the populations settle
+tspan = linspace(0, 20000, 1000); % Extended time to let the populations settle
 x0 = rand(2,1) * 0.4;  
 options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
 

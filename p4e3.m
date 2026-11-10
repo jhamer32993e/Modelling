@@ -11,7 +11,7 @@ for i = 1:n
     prey_tail = x(tail_idx:end, 1);
 
     % If the max and min of the tail are effectively identical, it is a stable fixed point
-    if (max(prey_tail) - min(prey_tail)) < 1e-3
+    if (max(prey_tail) - min(prey_tail)) < 1e-2
         numStable = numStable + 1;
     end
 end

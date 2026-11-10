@@ -8,7 +8,7 @@ for i = 1:length(n)
         may = nval*cval;
 
         A = randn(nval);
-        B = rand(nval) < cval;
+        B = rand(nval) < cval; 
         C = A .* B;
 
         for k = 1:nval
