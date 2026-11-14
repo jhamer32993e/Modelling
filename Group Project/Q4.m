@@ -1,73 +1,69 @@
-tspan = [0 4800];
-vsMin = 1.6;
+% Simply run this file with GonzeRHSCts.m in the environment
 
-% Part A: Period of 24h for vsmax in [2.1, 8]
-figure;
+% Parameters
+tRange = [0 4800];
+vsMin = 1.6; % fixed at 1.6
+% Selection of vsMax values in the middle of the intervals: [2.1, 8], 
+% [9.7, 10.7], [19,20] for parts a, b, c respectively
+vsMax = [5, 10.2, 19.5];
+% Initial conditions to get the required periodicity
+y0 = [0.1, 0.1, 0.1; 0.1, 0.1, 0.1; 4, 1, 0.5];
+% Desired periods, to plot vertical lines showing the period per vsMax
+periods = [24,72,96]; 
+% Number of peaks per period, per vsMax
+peaks = [1, 3, 2];
+% Tails chosen to display 10 periods at the end of the time interval, when
+% the behaviour has settled
+tails = [4560, 4080, 3840];
+% show the difference in time between consecutive peaks of equal height up
+% to these points, b and c take slightly longer to converge
+convergence = [600, 1200, 1200];
+QuestionLabels = {'Part A', 'Part B', 'Part C'};
 
-vsmax24 = [3, 5, 7];
-y0 = [0.1, 0.1, 0.1];
+% Loop over the three parts
 for i = 1:3
-    [tA, yA] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsmax24(i)), tspan, y0, odeset('MaxStep', 0.5));
-    tailA = tA > 4560;
+    figure;
+    % Solve the system
+    [t, y]  = ode45(@(t,y) GonzeRHSCts(t, y, vsMin, vsMax(i)), tRange, y0(i,:), odeset("MaxStep", 0.5));
 
-    subplot(3,1,i);
-    plot(tA(tailA), yA(tailA, 1))
+    % Subplot 1: Settled periodic behaviour after a long time period
+    subplot(2,1,1);
+    % Define the current tail we want to show
+    tail = t > tails(i);
+    plot(t(tail), y(tail, 1), "b-");
+
     hold on;
-    
-    for x = 4560:24:4800
-        xline(x, "r--")
+    for x = tails(i):periods(i):4800
+        xline(x, 'r--') % Plot vertical lines one period apart
     end
     hold off;
 
-    title(sprintf('vs_{max} = %.1f: ', vsmax24(i)));
-    xlabel('Time (h)'); 
-    ylabel('mRNA (M)');
+    title(sprintf('vs_{max} = %.1f: ', vsMax(i)));
+    xlabel("Time (h)");
+    ylabel("mRNA (M)");
     grid on;
-end
 
-% Part B: Period of 72h for vsmax in [9.7, 10.7]
-figure; 
-vsmax72 = [9.7, 10.2, 10.7];
-y0 = [0.1, 0.1, 0.1; 0.1, 0.1, 0.1; 5,5,5];
-for i = 1:3
-    currenty0 = y0(i, :);
-    [tA, yA] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsmax72(i)), tspan, currenty0, odeset('MaxStep', 0.5));
-    tailA = tA > 4080;
+    % Subplot 2: Convergence plot (Peak to peak interval vs time)
+    subplot(2,1,2);
+    % Put M on equally spaced time so peak detection is reliable
+    % ode45 doesn't always take equal step sizes
+    tp = (tRange(1):0.01:tRange(2));
+    % Interpolate the value of M at each point in our equally spaced time
+    Mp = interp1(t, y(:,1), tp, "spline");
 
-    subplot(3,1,i);
-    plot(tA(tailA), yA(tailA, 1))
+    % Find the times the local maximums of M(t) are at
+    locs = tp(islocalmax(Mp) & (Mp > 0.5)); % Filters out noise that would be counted as a peak
+    currentLocs = locs(1:peaks(i):end); % Pick out every 1, 3, 2 peaks for each scenario as we have different numbers of peaks per period
+    EstPeriod = diff(currentLocs); % Differences in time between each peak we are measuring from
+    EndTime = currentLocs(2:end); % Plot each period at the time it ends
+
+    plot(EndTime, EstPeriod, "b-") % plot the period against time
     hold on;
-
-    for x = 4080:72:4800
-        xline(x, "r--")
-    end
+    yline(periods(i), "r--") % plot a horizontal line to show where the plot should converge to
     hold off;
+    xlim([0, convergence(i)]); %plot up to where the convergence has occurred
 
-    title(sprintf('vs_{max} = %.1f: ', vsmax72(i)));
-    xlabel('Time (h)'); 
-    ylabel('mRNA (M)');
-    grid on;
-end
-
-% Part C: Period of 96h for vsmax in [19,20]
-figure; 
-vsmax96 = [19, 19.5, 20];
-y0 = [4,1,0.5];
-for i = 1:3
-    [tA, yA] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsmax96(i)), tspan, y0, odeset('MaxStep', 0.5));
-    tailA = tA > 3840;
-
-    subplot(3,1,i);
-    plot(tA(tailA), yA(tailA, 1))
-    hold on;
-
-    for x = 3840:96:4800
-        xline(x, "r--")
-    end
-    hold off;
-
-    title(sprintf('vs_{max} = %.1f: ', vsmax96(i)));
-    xlabel('Time (h)'); 
-    ylabel('mRNA (M)');
-    grid on;
+    xlabel("Time (t)")
+    ylabel("Period of M (h)")
+    title(sprintf('Convergence of Oscillation Period to %dh', periods(i)));
 end

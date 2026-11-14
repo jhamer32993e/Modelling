@@ -1,3 +1,5 @@
+% Simply run this file with GonzeRHS.m in the environment
+
 tspan = [0 192]; % 192 hours, as in Gonze 2000
 y0 = [0.1; 0.1; 0.1]; % positive initial conditions: M, FC, FN
 
