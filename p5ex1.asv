@@ -1,0 +1,15 @@
+betaA = 0.05;
+tA = linspace(0, 4*pi/betaA, 2000);
+Xa = sin(tA)+sin(betaA*tA);
+
+betaB = 0.95;
+tB = linspace(0, 4*pi/betaB, 2000);
+Xb = sin(t)+sin(betaB*tB);
+
+betaC = 20;
+tC = linspace(0,4*pi/betaC, 2000);
+Xc = sin(t)+sin(betaC*tC);
+
+figure;
+subplot(3,1,1);
+plot(T)
