@@ -20,8 +20,8 @@ vsSqWave2 = vsMin + (vsMax2 - vsMin) * (mod(t2, 24) <= 12); % new vs over time
 figure;
 subplot(2,1,1);
 hold on;
-plot(t1, y1(:,1))
-plot(t1, vsSqWave1, "r--")
+plot(t1, y1(:,1), "-")
+plot(t1, vsSqWave1, "--")
 hold off;
 title('Piecewise Forcing (vsMax = 2.25)');
 xlabel('Time (h)'); 
@@ -31,8 +31,8 @@ grid on;
 
 subplot(2,1,2);
 hold on;
-plot(t2, y2(:,1))
-plot(t2, vsSqWave2, "r--")
+plot(t2, y2(:,1), "-")
+plot(t2, vsSqWave2, "--")
 hold off;
 title('Piecewise Forcing (vsMax = 3.1)');
 xlabel('Time (h)'); 

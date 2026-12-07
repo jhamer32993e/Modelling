@@ -30,17 +30,19 @@ for i = 1:3
     subplot(2,1,1);
     % Define the current tail we want to show
     tail = t > tails(i);
-    plot(t(tail), y(tail, 1), "b-");
+    vs_tail = vsMin + 0.5 * (vsMax(i) - vsMin) * (1 + sin(pi*t(tail)/12)); % compute the forcing for our plotted interval
 
+    plot(t(tail), y(tail, 1), "-", LineWidth=1.2);
     hold on;
+    plot(t(tail), vs_tail, "r:", LineWidth=1.5); % plot the forcing
     for x = tails(i):periods(i):4800
-        xline(x, 'r--') % Plot vertical lines one period apart
+        xline(x, 'k--', 'HandleVisibility', 'off', LineWidth=1.2) % Plot vertical lines one period apart, with no label in legend
     end
     hold off;
-
     title(sprintf('vs_{max} = %.1f: ', vsMax(i)));
     xlabel("Time (h)");
     ylabel("mRNA (M)");
+    legend('mRNA (M)', 'Forcing (v_s)');
     grid on;
 
     % Subplot 2: Convergence plot (Peak to peak interval vs time)
@@ -56,13 +58,15 @@ for i = 1:3
     currentLocs = locs(1:peaks(i):end); % Pick out every 1, 3, 2 peaks for each scenario as we have different numbers of peaks per period
     EstPeriod = diff(currentLocs); % Differences in time between each peak we are measuring from
     EndTime = currentLocs(2:end); % Plot each period at the time it ends
+    % Note this makes the convergence not start from zero
 
-    plot(EndTime, EstPeriod, "b-") % plot the period against time
+    plot(EndTime, EstPeriod, "-", LineWidth=1.2) % plot the period against time
     hold on;
-    yline(periods(i), "r--") % plot a horizontal line to show where the plot should converge to
+    yline(periods(i), "--", LineWidth=1.2) % plot a horizontal line to show where the plot should converge to
     hold off;
     xlim([0, convergence(i)]); %plot up to where the convergence has occurred
-
+    
+    legend("Current Period", "Target Period")
     xlabel("Time (t)")
     ylabel("Period of M (h)")
     title(sprintf('Convergence of Oscillation Period to %dh', periods(i)));

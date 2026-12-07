@@ -20,8 +20,8 @@ vsSin2 = (vsMax2 + vsMin)/2 + (vsMax2 - vsMin)/2 * sin((pi/12)*t2);
 figure;
 subplot(2,1,1);
 hold on;
-plot(t1, y1(:,1))
-plot(t1, vsSin1, "r--")
+plot(t1, y1(:,1), "-")
+plot(t1, vsSin1, "--")
 hold off;
 title('Piecewise Forcing (vsMax = 2.25)');
 xlabel('Time (h)'); 
@@ -31,8 +31,8 @@ grid on;
 
 subplot(2,1,2);
 hold on;
-plot(t2, y2(:,1))
-plot(t2, vsSin1, "r--")
+plot(t2, y2(:,1), "-")
+plot(t2, vsSin1, "--")
 hold off;
 title('Piecewise Forcing (vsMax = 3.1)');
 xlabel('Time (h)'); 

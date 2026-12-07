@@ -13,14 +13,14 @@ dark = 1.6; % vs for constant dark
 figure; % make a figure
 
 subplot(2,1,1); % 2x1 grid of plots, this is the first (top) plot
-plot(tlight, ylight(:,1)) %plot M against time
+plot(tlight, ylight(:,1), "-") %plot M against time
 title("Constant Light (vs=2.2)")
 xlabel("Time (h)")
 ylabel("M (nM)")
 grid on;
 
 subplot(2,1,2); % second (bottom plot)
-plot(tdark, ydark(:,1))
+plot(tdark, ydark(:,1), "-")
 title("Constant Dark (vs=1.6)")
 xlabel("Time (h)")
 ylabel("M (nM)")
