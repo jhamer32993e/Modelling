@@ -1,0 +1,23 @@
+r = 1;
+k = 1;
+
+WeakAlpha = 1;
+StrongAlphaStable = 0.75;
+AtrongAlphaUnstable = 0.25;
+
+tspan = [0 150];
+
+y0Weak = [0.1; 0.1];
+
+odeWeak = @(t, Y) [r * Y(1) * (1 - Y(2)/k); WeakAlpha * (Y(1) - Y(2))];
+odeStrongStable = @(t, Y) [r * Y(1) * 1-Y(3)/k; StrongAlphaStable * (Y(1))]
+
+[tw, yw] = ode45(odeWeak, tspan, y0Weak);
+
+figure;
+plot(tw, yw(:,1), 'b');
+yline(k, 'r--', 'K');
+title('Weak Delay (n=1) - Always Stable');
+ylabel('x(t)');
+
+figure;
