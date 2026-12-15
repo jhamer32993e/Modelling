@@ -1,0 +1,1697 @@
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\BPATH2.m =====
+%BPATH2  Brownian path simulation
+T = 1; N = 500; dt = T/N; M = 10;
+t = linspace(0, T, N+1);
+dW = sqrt(dt)*randn(M,N);
+W = [zeros(M,1), cumsum(dW, 2)]; % cumulative sum
+figure;
+plot(t,W,'r-')
+xlabel('t')
+ylabel('W(t)')
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Euler.m =====
+%solves LV system
+% x(1) - prey populations (x)
+% x(2) - predator populations (y)
+global a b c d %LV parameters 
+a=0.05;
+b=0.2;
+c=0.15;
+d=0.1;
+
+T=100;
+N=500;
+dt=T/N; %time-step for Euler
+t=(0:N)*dt;
+
+x=zeros(2,N+1);
+x(:,1)=[d/c;a/b]; %initial condition (at coexistence equilibrium)
+f=zeros(2,1);
+for k=1:N  %Euler
+    f=LV_fun(x(:,k));
+    x(1,k+1)=x(1,k)+ dt*f(1);
+    x(2,k+1)=x(2,k)+ dt*f(2);
+end
+%%%%%%%%%%%%%%%% Plotting the solution %%%%%%%%%%%%%%
+figure(1); clf;
+subplot(2,1,1);
+plot(t,x(1,:),'b',t,x(2,:),'r');
+grid;
+title('Euler method for LV system');
+xlabel('t');
+legend('prey','predator');
+subplot(2,1,2);
+plot(x(1,:),x(2,:),'b');
+grid;
+title('Euler method for LV system');
+xlabel('prey');
+ylabel('predator');
+%%%%%%%%%%%%%%%
+function dxdt = LV_fun(x)
+% x(1) - prey populations (x)
+% x(2) - predator populations (y)
+global a b c d; %LV parameters 
+dxdt = zeros(2,1); 
+dxdt = [a*x(1) - b*x(1)*x(2); c*x(2)*x(1)-d*x(2)];
+end
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\MastersP1Ex1.m =====
+r = 1.5;
+k = 100;
+StableTau = 0.2;
+UnstableTau = 1.5;
+
+ddefun = @(t, x, z) r * x * (1 - z/k);
+% z ~ x(t-tau)
+tspan = [0 30];
+
+StableSol = dde23(ddefun, StableTau, 10, tspan);
+UnstableSol = dde23(ddefun, UnstableTau, 10, tspan);
+
+figure;
+hold on;
+plot(StableSol.x, StableSol.y)
+plot(UnstableSol.x, UnstableSol.y)
+legend("Stable", "Unstable")
+xlabel("Time")
+ylabel("Population x(t)")
+
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\MastersP1Ex2.m =====
+a = 1;
+t = linspace(0, 15, 1000);
+
+% Gamma distributions for n = 1, 2, 3, 4
+G1 = a .* exp(-a.*t);
+G2 = a^2 .* t .* exp(-a.*t);
+G3 = a^3 .* t.^2 .* exp(-a.*t) / 2;
+G4 = a^4 .* t.^3 .* exp(-a.*t) / 6;
+
+figure;
+hold on;
+plot(t, G1, "r-")
+plot(t, G2, "g-")
+plot(t, G3, "b-")
+plot(t, G4, "m-")
+legend("n=1", "n=2", "n-3", "n=4")
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\MastersP1Ex3.m =====
+r = 1;
+k = 1;
+
+WeakAlpha = 1;
+StrongAlphaStable = 0.75; % alpha greater than 0.5
+StrongAlphaUnstable = 0.25; % alpha less than 0.5
+
+tspan = [0 150];
+
+y0Weak = [0.1; 0.1];
+y0Strong = [0.1; 0.1; 0.1];
+
+odeWeak = @(t, Y) [r * Y(1) * (1 - Y(2)/k); WeakAlpha * (Y(1) - Y(2))];
+
+odeStrongStable = @(t, Y) [r * Y(1) * (1 - Y(3)/k); 
+    StrongAlphaStable * (Y(1) - Y(2)); 
+    StrongAlphaStable * (Y(2) - Y(3))];
+
+odeStrongUnstable = @(t, Y) [r * Y(1) * (1 - Y(3)/k); 
+    StrongAlphaUnstable * (Y(1) - Y(2)); 
+    StrongAlphaUnstable * (Y(2) - Y(3))];
+
+
+[tw, yw] = ode45(odeWeak, tspan, y0Weak);
+[tss, yss] = ode45(odeStrongStable, tspan, y0Strong);
+[tsu, ysu] = ode45(odeStrongUnstable, tspan, y0Strong);
+
+figure;
+plot(tw, yw(:,1), 'b');
+yline(k, 'r--', 'K');
+title('Weak Delay (n=1)');
+ylabel('x(t)');
+
+figure;
+plot(tss, yss(:,1), 'b');
+yline(k, 'r--', 'K');
+title('Strong Delay (n=2) - Stable');
+ylabel('x(t)');
+
+figure;
+plot(tsu, ysu(:,1), 'b');
+yline(k, 'r--', 'K');
+title('Strong Delay (n=2) - Unstable ');
+ylabel('x(t)');
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\RMforced.m =====
+%RMforced.m solves Rosenzweig-MacArthur model with time-dependent
+%carying capacity
+global k0 m c delta omega %declaring parameters k0,m,c as global
+k0=1.4; %carrying capacity for prey k = k0 (1+delta*sin(omega*t)
+m=3; %m - predator attack rate
+c=0.1; %c - predator death rate
+delta = 0.1; % amplitude of periodic forcing
+omega=0.01; %frequency of forcing
+tspan=[0 2000];
+x0 = 0.1+rand(2,1)*0.4;  %random initial conditions
+options = odeset('RelTol',1e-4,'AbsTol',1e-5); %requires the solver 
+% to produce an accurate solution with prescribed 
+% absolute and relative errors
+[t,x] = ode45(@RMforcedfun,tspan,x0);
+%%%%%%%%%%%%% figures %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+figure(1); clf;
+plot(t,x(:,1),'b-',t,x(:,2),'r-');
+grid;
+title(['m = ',num2str(m),', c = ',num2str(c), ', k_0 = ',num2str(k0),...
+    ', \delta = ',num2str(delta),', \omega = ',num2str(omega)]);
+xlabel('t');
+ylabel('x(t), y(t)');
+legend('prey','predator');
+figure(2); clf;
+plot(x(:,1),x(:,2),'b-',x(1,1),x(1,2),'go',x(end,1),x(end,2),'ro');
+grid;
+title(['m = ',num2str(m),', c = ',num2str(c), ', k_0 = ',num2str(k0),...
+    ', \delta = ',num2str(delta),', \omega = ',num2str(omega)]);
+xlabel('x, prey');
+ylabel('y, predator');
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+function dxdt = RMforcedfun(t,x)
+% x(1) - prey population, x(2) - predator population
+global k0 m c delta omega %declaring parameters k,m,c as global
+%k0 - average carrying capacity
+%m - predator attack rate
+%c - predator death rate
+%delta - amplitude of forcing
+%omega - frequency of forcing
+k=k0*(1+delta*sin(omega*t));
+attack = m*x(1)*x(2)/(1+x(1)); 
+dxdt = [x(1)*(1-x(1)/k) - attack; -c*x(2) + attack];
+end
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\RMjacobian.m =====
+function J=RMjacobian(x, m, c, k) 
+%computes Jacobian matrix of RM system
+J=zeros(2,2);
+J(1,1)=1-2*x(1)/k-m*x(2)/(1+x(1))^2;
+J(1,2)=-m*x(1)/(1+x(1));
+J(2,1)=m*x(2)/(1+x(1))^2;
+J(2,2)=m*x(1)/(1+x(1))-c;
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\RMscript.m =====
+%RMscript.m solves Rosenzweig-MacArthur model
+clear;
+global k m c %declaring parameters k,m,c global
+k=10; %k - carrying capacity for prey 
+m=2; %m - predator attack rate
+c=1; %c - predator death rate
+tspan=[0 200];
+x0 = rand(2,1)*0.4;  %random initial conditions
+options = odeset('RelTol',1e-4,'AbsTol',1e-4);
+[t,x] = ode45(@RMfun2,tspan,x0);
+figure(1); clf;
+plot(t,x(:,1),'b-',t,x(:,2),'r-');
+grid;
+title(['m = ',num2str(m),', c = ',num2str(c),', k = ',num2str(k)]);
+xlabel('t');
+ylabel('x(t), y(t)');
+legend('prey population','predator population');
+figure(2); clf;
+plot(x(:,1),x(:,2),'b-',x(1,1),x(1,2),'go',x(end,1),x(end,2),'ro');
+grid;
+title(['m = ',num2str(m),', c = ',num2str(c),', k = ',num2str(k)]);
+xlabel('x, prey');
+ylabel('y, predator');
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+function dxdt = RMfun2(t,x)
+% x(1) - prey population, x(2) - predator population
+global k m c %declaring parameters k,m,c global
+% k - carrying capacity
+%m - predator attack rate
+%c - predator death rate
+attack = m*x(1)*x(2)/(1+x(1)); 
+dxdt = [x(1)*(1-x(1)/k) - attack; -c*x(2) + attack];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\centraldiff.m =====
+function df = centraldiff(f, a, b, N)
+x = linspace(a, b, N+1);
+h = (x(2)-x(1))^2;
+
+y = f(x);
+df = (y(3:end) - 2 * y(2:end-1) + y(1:end-2)) / h;
+
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\circle.m =====
+% circle – a script file to draw a unit circle
+theta=(0:100)*2*pi/100;
+x=cos(theta);
+y=sin(theta);
+plot(x, y);
+axis('equal');
+xlabel('x');
+ylabel('y');
+title('Circle of unit radius')
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\circlefn.m =====
+function[x,y]=circlefn(r);
+%—————————————–
+%circlefn - a function to draw a circle of radius r
+%—————————————–
+theta=linspace(0, 2*pi,100);
+x=r*cos(theta);
+y=r*sin(theta);
+plot(x,y, "r");
+axis('equal');
+title(['circle of radius r=', num2str(r)]);
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\lv.m =====
+function dXdt = lv(t, X);
+    global a b c d m;
+    N = X(1:m);
+    P = X(m+1:2*m);
+
+    dNdt = N .* (a - b * P);
+    dPdt = P .* (-c + d * N);
+
+    dXdt = [dNdt; dPdt];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\myline.m =====
+function myline(x1, y1, x2, y2)
+
+t = linspace(0,1, 100);
+
+x = x1+(x2-x1)*t;
+y = y1+(y2-y1)*t;
+
+plot(x, y)
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\mysin.m =====
+function[series] = mysin(x)
+%sin taylor series
+x = mod(x,2*pi);
+err = 10^(-10);
+series = 0;
+for i=0:1000
+    R = abs(x^(2*i+3)/(factorial(2*i +3)));
+    if R < err
+        break;
+    elseif R >= err
+        series = series + (-1)^(i)*x^(2*i+1)/factorial((2*i+1));
+    elseif i == 1000
+        error("Cannot reach required accuracy with 1000 terms")
+    end
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\mysin2.m =====
+function y = mysin2(x)
+
+y = x;
+for n = 1:1000
+    if abs(x)^(2*n+1)/factorial(2*n+1) >= 10^(-4)
+        y = y + (-1)^(n)*(x^(2*n+1))/factorial(2*n+1);
+    else
+        break
+    end
+end
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p1ex1.m =====
+% circle – a script file to draw a unit circle
+theta=(0:100)*2*pi/100;
+x=cos(theta);
+y=sin(theta);
+plot(x, y, "r");
+axis('equal');
+xlabel('x');
+ylabel('y');
+title('Circle of unit radius')
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p1ex2.m =====
+t = linspace(1,10,10);
+
+y1 = t .* cos(t);
+y2 = (t .^ 2) .* exp(-t);
+
+disp(y1)
+disp(y2)
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p1ex3.m =====
+A = [1 -2 3 5; -2 1 1 1; -1 3 1 -4; 1 1 1 7];
+b = [-4; 5; 13; -4];
+
+x = A \ b;
+disp(x)
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p1ex5.m =====
+hold on
+myline(1.5,1, -0.5, -2.5)
+myline(-0.5, -2.5, 1, -2)
+myline(1, -2, 1.5, 1)
+
+figure;
+
+hold on
+myline(1.5, 1, 1, -0.5)
+myline(1, -0.5, 1, -2)
+myline(1, -2, 1.5, 1)
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p1ex6.m =====
+fddash1 = centraldiff(@exp, -1, 1, 100);
+fddash2 = centraldiff(@sin, -1, 1, 100);
+
+x = linspace(-1, 1, 101);
+x = x(2:end-1);
+
+figure;
+
+plot(x, abs(exp(x)-fddash1))
+
+figure;
+plot(x, abs(-sin(x)-fddash2))
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p2ex1.m =====
+m = 2;
+c = 1;
+k_vals = [0.6, 2.5, 4.5];
+
+for i = 1:length(k_vals)
+    k = k_vals(i);
+    fprintf('\nEquilibria for k = %.1f:\n', k);
+    eqs = @(x) [x(1)*(1-x(1)/k)-m*x(1)*x(2)/(1+x(1));
+        -c*x(2)+m*x(1)*x(2)/(1+x(1))];
+
+    initial = [0, 0; k, 0; 1, 1];
+    for j = 1:length(initial)
+        sol = fsolve(eqs,initial(j,:), optimset('Display', 'off'));
+        fprintf('Fixed point: (%.4f, %.4f)\n', sol(1), sol(2));
+    end
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p2ex2.m =====
+m = 2;
+c = 1;
+
+lower = c/(m-c);
+upper = (m+c)/(m-c);
+
+coex = [2.5, 1, 0.6; 4.5, 1, 0.7778];
+
+for i = 1:size(coex, 1)
+    k = coex(i,1);
+    fp = [coex(i,2), coex(i,3)];
+
+    fprintf('\n--- Analyzing Co-existence Eq for k = %.1f ---\n', k);
+    fprintf('Equilibrium point: (%.4f, %.4f)\n', fp(1), fp(2));
+
+    J = RMjacobian(fp, m, c, k);
+    eigenvals = eig(J);
+    fprintf('Eigenvalues: %.4f + %.4fi,  %.4f + %.4fi\n', ...
+        real(eigenvals(1)), imag(eigenvals(1)), ...
+        real(eigenvals(2)), imag(eigenvals(2)));
+
+    % Assess numerical stability
+    if max(real(eigenvals)) < 0
+        fprintf('Numerical Result: Stable\n');
+    else
+        fprintf('Numerical Result: Unstable\n');
+    end
+
+    % Verify against the theoretical boundaries[cite: 2]
+    if k > lower && k <= upper
+        fprintf('Analytical Expectation: Stable\n');
+    elseif k > upper
+        fprintf('Analytical Expectation: Unstable\n');
+    end
+end
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p2ex3.m =====
+% was using RMscript
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p3ex1.m =====
+global a b c d;
+
+m = 2;
+
+a = 0.1 + 0.1*rand(m, 1);
+c = 0.1 + 0.1*rand(m, 1);
+b = 0.25*rand(m,m);
+d = 0.25*rand(m,m);
+
+t = [0, 100];
+X0 = rand(4,1);
+
+[t, X_sol] = ode45(@lv, t, X0);
+
+figure;
+plot(t, X_sol)
+xlabel("Time")
+ylabel("Population Density")
+title("Lotka-Volterra Dynamics for 2 predators and two prey")
+legend('Prey 1 (N_1)', 'Prey 2 (N_2)', 'Predator 1 (P_1)', 'Predator 2 (P_2)');
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p3ex2.m =====
+global a b c d m;
+
+m = 8;
+
+a = 0.1 + 0.1*rand(m, 1);
+c = 0.1 + 0.1*rand(m, 1);
+b = 0.25*rand(m,m);
+d = 0.25*rand(m,m);
+
+t = [0, 100];
+X0 = rand(2*m,1);
+
+[t, X_sol] = ode45(@lv, t, X0);
+
+figure;
+plot(t, X_sol)
+xlabel("Time")
+ylabel("Population Density")
+title('Lotka-Volterra Dynamics for m=', m)
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p3ex3.m =====
+global a b c d m;
+
+m = 8;
+
+a = 0.1 + 0.1*rand(m, 1);
+c = 0.1 + 0.1*rand(m, 1);
+b = 0.25*rand(m,m);
+d = 0.25*rand(m,m);
+
+N_Tilde = d \ c;
+P_Tilde = b \ a;
+
+beta = diag(N_Tilde) * b;
+gamma = diag(P_Tilde) * d;
+
+mbymzero = zeros(m,m);
+A = [mbymzero, -beta; gamma, mbymzero];
+
+eigenvalues = eig(A);
+disp(eigenvalues)
+
+maxreal = max(real(eigenvalues));
+
+if maxreal < -1e-8
+    fprintf('Result: The equilibrium is stable')
+else
+    fprintf('Result: The equilibrium is unstable')
+end
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p4e3helper.m =====
+function [t, x] = p4e3helper(k_in, m_in, c_in)
+global k m c 
+k = k_in; 
+m = m_in; 
+c = c_in; 
+
+tspan = linspace(0, 20000, 1000); % Extended time to let the populations settle
+x0 = rand(2,1) * 0.4;  
+options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
+
+[t,x] = ode45(@RMfun2, tspan, x0, options);
+
+% NOTE: All figure() and plot() commands removed so the loop runs instantly
+end
+
+function dxdt = RMfun2(~, x)
+global k m c 
+attack = m*x(1)*x(2)/(1+x(1)); 
+dxdt = [x(1)*(1-x(1)/k) - attack; -c*x(2) + attack];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p4ex1.m =====
+n = [10, 50, 100];
+c = [0.05, 0.1, 0.5];
+
+for i = 1:length(n)
+    for j = 1:length(c)
+        nval = n(i);
+        cval = c(j);
+        may = nval*cval;
+
+        A = randn(nval);
+        B = rand(nval) < cval; 
+        C = A .* B;
+
+        for k = 1:nval
+            C(k,k)= -1;
+        end
+
+        eigenvalues = eig(C);
+
+        figure;
+        plot(real(eigenvalues), imag(eigenvalues), 'b.', 'MarkerSize', 10);
+        axis equal;
+        axis([-12 12 -12 12]);
+        hold on;
+
+        xline(0, 'r--'); 
+        grid on;
+
+        if may < 1
+            predicted_stability = 'Stable';
+        else
+            predicted_stability = 'Unstable';
+        end
+
+        title(predicted_stability)
+        xlabel('Real Part');
+        ylabel('Imaginary Part');
+
+    end
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p4ex2.m =====
+n = 40;
+c = 0.05;
+numStable = 0;
+
+for i = 1:10000
+    A = randn(n);
+    B = rand(n) < c;
+    C = A.* B;
+    for k = 1:n
+        C(k,k)= -1;
+    end
+
+    eigenval = eig(C);
+    realeig = real(eigenval);
+    unstable = realeig > 0;
+    if sum(unstable) == 0
+        numStable = numStable + 1;
+    end
+    
+end
+fprintf('Probability of stability is: %f\n', numStable/10000);
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p4ex3.m =====
+m = 3;
+c = 0.1;
+n = 100;
+numStable = 0;
+k = 0.6 + 0.7*rand(n,1);
+
+for i = 1:n
+    [t, x] = p4e3helper(k(i), m, c);
+
+    tail_idx = round(0.8 * length(t));
+    prey_tail = x(tail_idx:end, 1);
+
+    % If the max and min of the tail are effectively identical, it is a stable fixed point
+    if (max(prey_tail) - min(prey_tail)) < 1e-2
+        numStable = numStable + 1;
+    end
+end
+
+fprintf('Probability of a stable fixed point: %.4f\n', numStable / n);
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p4ex4.m =====
+c = 0.1;
+n = 10000;
+numStable = 0;
+m = 1 + 2*rand(n,1);
+k = 0.6 + 0.7*rand(n,1);
+
+parfor i = 1:n
+    [t, x] = p4e3helper(k(i), m(i), c);
+
+    tail_idx = round(0.8 * length(t));
+    prey_tail = x(tail_idx:end, 1);
+
+    % If the max and min of the tail are effectively identical, it is a stable fixed point
+    if (max(prey_tail) - min(prey_tail)) < 1e-2
+        numStable = numStable + 1;
+    end
+end
+
+fprintf('Probability of a stable fixed point: %.4f\n', numStable / n);
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p5ex1.m =====
+betaA = 0.05;
+tA = linspace(0, 4*pi/betaA, 2000);
+Xa = sin(tA)+sin(betaA*tA);
+
+betaB = 0.95;
+tB = linspace(0, 4*pi/betaB, 2000);
+Xb = sin(tB)+sin(betaB*tB);
+
+betaC = 20;
+tC = linspace(0,4*pi/betaC, 2000);
+Xc = sin(tC)+sin(betaC*tC);
+
+figure;
+subplot(3,1,1);
+plot(tA, Xa, "b-")
+title("A")
+
+subplot(3,1,2);
+plot(tB, Xb, "g-")
+title("B")
+
+subplot(3,1,3);
+plot(tC, Xc, "r-")
+title("C")
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p5ex2.m =====
+clear; clc;
+k0 = 1.4;
+m = 3;
+c = 0.1;
+delta = 0; % 0 for unforced system
+omega = 0; % must define omega
+tspan = [0 2000];
+x0 = 0.1 + rand(2,1)*0.4;
+options = odeset('RelTol', 1e-4, 'AbsTol', 1e-5, 'MaxStep', 0.5);
+
+[tu, xu] = ode45(@(t,x) RMforcedfun(t, x, k0, m, c, delta, omega), tspan, x0, options);
+
+% Find peaks using basic built-in MATLAB (no toolboxes needed)
+tailu = tu > 1000;
+t_tail = tu(tailu);
+x_tail = xu(tailu, 1);
+
+locs = t_tail(islocalmax(x_tail)); % Built-in MATLAB function to find peak times
+omega_0 = 2 * pi / mean(diff(locs));
+fprintf('Natural frequency of unforced system: omega_0 = %.4f\n', omega_0);
+
+delta = 0.1;
+omega_list = [0.01, omega_0, 2.0];
+
+for i = 1:3
+    omega = omega_list(i);
+    [t, x] = ode45(@(t,x) RMforcedfun(t, x, k0, m, c, delta, omega), tspan, x0, options);
+
+    % Plot the last 500 time units so transients have decayed
+    tail = t > 1500;
+    k_t = k0 * (1 + delta * sin(omega * t(tail)));
+
+    subplot(3, 1, i);
+    plot(t(tail), x(tail, 1), 'b-', 'LineWidth', 1.2); hold on;
+    plot(t(tail), x(tail, 2), 'r-', 'LineWidth', 1.2);
+    plot(t(tail), k_t, 'k--', 'LineWidth', 1.0); hold off;
+
+    title(sprintf('\\Omega = %.3f', omega));
+    xlabel('Time (t)'); ylabel('Population');
+    legend('Prey x_1', 'Predator x_2', 'k(t)', 'Location', 'northeast');
+    grid on;
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+function dxdt = RMforcedfun(t, x, k0, m, c, delta, omega)
+k = k0*(1+delta*sin(omega*t));
+attack = m*x(1)*x(2)/(1+x(1)); 
+dxdt = [x(1)*(1-x(1)/k) - attack; -c*x(2) + attack];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p5ex3.m =====
+clear; clc;
+rng(42); % Fix random seed for reproducible results
+
+m = 3;
+c = 0.1;
+delta = 0; % No sinusoidal forcing for Q3
+omega = 0;
+T_total = 2000;
+
+% Test 3 seasonal durations: (a) very short, (b) similar to natural period, (c) very long
+tau_list = [2, 40, 250]; 
+options = odeset('RelTol', 1e-4, 'AbsTol', 1e-5);
+
+figure('Position', [100, 100, 800, 800]);
+
+for i = 1:3
+    tau = tau_list(i);
+    num_seasons = ceil(T_total / tau);
+
+    t_total = [];
+    x_total = [];
+    k_trace = [];
+
+    x_curr = [0.2; 0.2]; % Initial populations
+
+    for s = 1:num_seasons
+        t_start = (s - 1) * tau;
+        t_end   = min(s * tau, T_total);
+
+        % Draw random k from Uniform[0.8, 1.2]
+        k_val = 0.8 + 0.4 * rand(); 
+
+        [t_seg, x_seg] = ode45(@(t,x) RMstochasticfun(t, x, k_val, m, c), [t_start, t_end], x_curr, options);
+
+        % Append data for plotting (ignoring the very last point to avoid duplicates)
+        t_total = [t_total; t_seg(1:end-1)];
+        x_total = [x_total; x_seg(1:end-1, :)];
+        k_trace = [k_trace; repmat(k_val, length(t_seg)-1, 1)];
+
+        % Update initial condition for the next season
+        x_curr = x_seg(end, :)';
+    end
+
+    % Plot the final 1000 time units
+    tail = t_total > 0;
+
+    subplot(3, 1, i);
+    plot(t_total(tail), x_total(tail, 1), 'b-', 'LineWidth', 1.2); hold on;
+    plot(t_total(tail), x_total(tail, 2), 'r-', 'LineWidth', 1.2);
+    plot(t_total(tail), k_trace(tail), 'g--', 'LineWidth', 1.0); hold off;
+
+    title(sprintf('Stochastic Forcing: \\tau = %d', tau));
+    xlabel('Time (t)'); ylabel('Population');
+    legend('Prey x_1', 'Predator x_2', 'k(t)', 'Location', 'northeast');
+    grid on;
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+function dxdt = RMstochasticfun(~, x, k, m, c)
+% Notice k is passed directly, no delta or omega needed
+attack = m * x(1) * x(2) / (1 + x(1)); 
+dxdt = [x(1) * (1 - x(1)/k) - attack; -c * x(2) + attack];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p6ex1.m =====
+p = 0.4;
+N = 100;
+M = 10000;
+
+R = rand(M,N);
+X = ones(M,N);
+X(R>p) = -1;
+
+S = cumsum(X, 2);
+
+myMean = mean(S);
+myVar = var(S);
+
+n = 1:N;
+theoryMean = n * (2*p - 1);
+theoryVar = 4 * n * p * (1 - p);
+
+figure;
+subplot(2,1,1);
+plot(n, myMean, 'b.', n, theoryMean, "r-")
+legend("Sample estimate", "Theoretical")
+title("Expectation of S_n")
+
+subplot(2,1,2);
+plot(n, myVar, 'b.', n, theoryVar, 'r-');
+legend('Sample estimate', 'Theoretical');
+title('Variance of S_n');
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p6ex2.m =====
+p = 0.4;
+N = 100;
+M = 10000;
+
+R = rand(M,N);
+X = ones(M,N);
+X(R>p) = -1;
+
+S = cumsum(X, 2);
+
+S100 = S(:,end);
+k = -100:2:100;
+MyProb = zeros(size(k));
+TheoryProb = zeros(size(k));
+
+for i = 1:length(k)
+    ki = k(i);
+    r = (100 + ki) / 2;
+
+    MyProb(i) = sum(S100 == ki) / M;
+    TheoryProb(i) = nchoosek(100, r) *p^r * (1-p)^(100-r);
+end
+
+figure;
+plot(k, MyProb, "bo", k, TheoryProb, "r*");
+legend('Sample Estimate', 'Theoretical');
+title('Probability P(S_{100} = k)');
+xlabel('k'); ylabel('Probability');
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p6ex4.m =====
+global a b c d
+
+a = 0.05;
+b = 0.2;
+c = 0.15;
+d = 0.1;
+epsilon = 0.05;
+
+T = 100;
+N = 500;
+dt = T/N;
+t = (0:N)*dt;
+
+x = zeros(2, N+1);
+x(:, 1) = [d/c;a/b];
+f = zeros(2,1);
+
+for k=1:N
+    f = LV_fun(x(:,k));
+    dW = sqrt(dt) * randn;
+
+    x(1, k+1)=x(1, k)+dt*f(1)+epsilon*x(1, k)*dW;
+    x(2, k+1) = x(2, k) + dt*f(2);
+end
+
+figure;
+subplot(2,1,1);
+plot(t, x(1,:), "b", t, x(2,:), "r")
+grid; 
+title('SLV system (Multiplicative Noise)');
+xlabel('t'); legend('prey','predator');
+
+subplot(2,1,2);
+plot(x(1,:),x(2,:),'b');
+grid; title('Phase Portrait');
+xlabel('prey'); ylabel('predator');
+
+function dxdt = LV_fun(x)
+global a b c d; 
+dxdt = [a*x(1) - b*x(1)*x(2); c*x(2)*x(1)-d*x(2)];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p6ex5.m =====
+global a b c d
+
+a = 0.05;
+b = 0.2;
+c = 0.15;
+d = 0.1;
+epsilon = 0.05;
+
+T = 100;
+N = 500;
+dt = T/N;
+t = (0:N)*dt;
+
+x = zeros(2, N+1);
+x(:, 1) = [d/c;a/b];
+f = zeros(2,1);
+
+for k=1:N
+    f = LV_fun(x(:,k));
+    dW = sqrt(dt) * randn;
+
+    x(1, k+1)=x(1, k)+dt*f(1)+epsilon*dW;
+    x(2, k+1) = x(2, k) + dt*f(2);
+end
+
+figure;
+subplot(2,1,1);
+plot(t, x(1,:), "b", t, x(2,:), "r")
+grid; 
+title('SLV system (Additive Noise)');
+xlabel('t'); legend('prey','predator');
+
+subplot(2,1,2);
+plot(x(1,:),x(2,:),'b');
+grid; title('Phase Portrait');
+xlabel('prey'); ylabel('predator');
+
+function dxdt = LV_fun(x)
+global a b c d; 
+dxdt = [a*x(1) - b*x(1)*x(2); c*x(2)*x(1)-d*x(2)];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p7ex1.m =====
+r = 0.75;
+
+g = @(P) (P.^2 .* exp(-0.025.*P)) ./ (P.^2 +100);
+eq_to_solve = @(P) 0.4 .* exp(-0.025.*P) .* g(P) - 0.075;
+
+options = optimoptions('fsolve', 'Display', 'off');
+P1 = fsolve(eq_to_solve, 5, options);
+P2 = fsolve(eq_to_solve, 30, options);
+
+H1 = (r * P1 - 0.02 * P1^2) / g(P1);
+H2 = (r * P2 - 0.02 * P2^2) / g(P2);
+
+fprintf('Trivial Equilibria: (0, 0) and (%.2f, 0)\n', r/0.02);
+fprintf('Coexistence Equilibrium 1: P = %.2f, H = %.2f\n', P1, H1);
+fprintf('Coexistence Equilibrium 2: P = %.2f, H = %.2f\n', P2, H2);
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p7ex2.m =====
+% 2. Simulate slow vs fast tipping (extended time)
+r_minus = 0.75;
+delta_r = 0.5;
+P0 = 5.78; 
+H0 = 16.9; 
+
+% (a) Slow shift: start at -5/eps, run until t = 200
+eps_slow = 10^(-1);
+tspan_slow = [-5/eps_slow, 200]; 
+[t_slow, y_slow] = ode45(@(t,y) plant_herbivore(t, y, r_minus, delta_r, eps_slow), tspan_slow, [P0, H0]);
+
+% (b) Fast shift: start at -5/eps, run until t = 200
+eps_fast = 10^0;
+tspan_fast = [-5/eps_fast, 200]; 
+[t_fast, y_fast] = ode45(@(t,y) plant_herbivore(t, y, r_minus, delta_r, eps_fast), tspan_fast, [P0, H0]);
+
+% Plot trajectories in the P-H plane
+figure;
+plot(y_slow(:,1), y_slow(:,2), 'b', 'LineWidth', 1.5); hold on;
+plot(y_fast(:,1), y_fast(:,2), 'r', 'LineWidth', 1.5);
+plot(P0, H0, 'k*', 'MarkerSize', 10, 'LineWidth', 1.5);
+
+xlabel('Plant Population (P)');
+ylabel('Herbivore Population (H)');
+title('Rate-Tipping in Plant-Herbivore Model');
+legend('Slow \epsilon = 10^{-1} (Tracks Equilibrium)', 'Fast \epsilon = 10^{0} (Tips to P-only)', 'Start');
+grid on; hold off;
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p7ex3.m =====
+% Exercise 3: Find the critical rate epsilon for onset of tipping
+r_minus = 0.75;
+delta_r = 0.5;
+P0 = 5.78; 
+H0 = 16.9; 
+
+% Test 15 logarithmically spaced values between 10^-1 and 10^0
+eps_test_vals = logspace(-1, 0, 15);
+
+fprintf('Testing intermediate values of epsilon for Delta_r = 0.5:\n');
+fprintf('--------------------------------------------------------\n');
+
+for epsilon = eps_test_vals
+    tspan = [-5/epsilon, 200]; % Extended time to allow system to settle
+    [t, y] = ode45(@(t,y) plant_herbivore(t, y, r_minus, delta_r, epsilon), tspan, [P0, H0]);
+
+    H_final = y(end, 2);
+
+    if H_final < 1
+        fprintf('epsilon = %7.4f : TIPPED to Plant-only (H_final = %5.2f)\n', epsilon, H_final);
+    else
+        fprintf('epsilon = %7.4f : TRACKED Coexistence  (H_final = %5.2f)\n', epsilon, H_final);
+    end
+end
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p7ex4.m =====
+% Exercise 4: Systematic mapping of the tipping region
+r_minus = 0.75;
+P0 = 5.78; 
+H0 = 16.9;
+
+% Create a grid of parameter values (increase 40 to a higher number for denser dots)
+delta_r_vals = linspace(0.25, 0.5, 40);
+log10_eps_vals = linspace(-1, 0, 40);
+
+figure; hold on;
+
+% Loop through all combinations of Delta_r and epsilon
+for dr = delta_r_vals
+    for log_eps = log10_eps_vals
+        epsilon = 10^(log_eps);
+        tspan = [-5/epsilon, 200]; % Extended time to allow system to settle
+
+        [t, y] = ode45(@(t,y) plant_herbivore(t, y, r_minus, dr, epsilon), tspan, [P0, H0]);
+
+        % Check if the system tipped (final Herbivore population < 1)
+        H_final = y(end, 2);
+        if H_final < 1
+            plot(dr, log_eps, 'r.', 'MarkerSize', 8);
+            drawnow; % Updates the plot in real-time as dots are calculated
+        end
+    end
+end
+
+xlabel('\Delta_r');
+ylabel('log_{10} \epsilon');
+title('The Tipping Region');
+axis([0.25 0.5 -1 0]);
+grid on; hold off;
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p8ex1.m =====
+% Parameters
+rAB = 0.1;
+rBA = 0.1;
+NA = 1000;
+NB = 0;
+T = 100;
+
+t = 0;
+times = t;
+NAs = NA;
+NBs = NB;
+
+%Gillespie
+while t < T
+    a1 = rAB * NA;
+    a2 = rBA * NB;
+    a0 = a1 + a2;
+
+    if a0 == 0
+        break;
+    end
+
+    tau = -log(rand()) / a0;
+
+    if t + tau > T
+        break;
+    end
+
+    t = t + tau;
+    if rand() < a1 / a0
+        NA = NA - 1;
+        NB = NB + 1;
+    else
+        NA = NA + 1;
+        NB = NB - 1;
+    end
+
+    times(end+1) = t;
+    NAs(end+1) = NA;
+    NBs(end+1) = NB;  
+end
+
+figure('Name', 'Exercise 1: A <-> B');
+stairs(times, NAs, 'b'); 
+hold on;
+stairs(times, NBs, 'r');
+xlabel('Time'); ylabel('Population');
+legend('N_A', 'N_B');
+title('Gillespie Simulation: A \leftrightarrow B');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p8ex2.m =====
+rAB = 0.05;
+rBC = 0.1;
+rCA = 0.2;
+NA = 1000;
+NB = 0;
+NC = 0;
+T = 100;
+
+t = 0;
+times = t;
+NAs = NA;
+NBs = NB;
+NCs = NC;
+
+while t < T
+    a1 = rAB * NA;
+    a2 = rBC * NB;
+    a3 = rCA * NC;
+    a0 = a1 + a2 + a3;
+
+    if a0 == 0
+        break;
+    end
+
+    tau = -log(rand()) / a0;
+
+    if t + tau > T
+        break;
+    end
+
+    t = t + tau;
+    r = rand() * a0;
+    if r < a1
+        NA = NA - 1;
+        NB = NB + 1;
+    elseif r < a1 + a2
+        NC = NC + 1;
+        NB = NB - 1;
+    else
+        NC = NC -1;
+        NA = NA +1;
+    end
+
+    times(end+1) = t;
+    NAs(end+1) = NA;
+    NBs(end+1) = NB;  
+    NCs(end+1) = NC;
+end
+
+figure('Name', 'Exercise 2: A -> B -> C -> A');
+stairs(times, NAs, 'b', 'LineWidth', 1.5); hold on;
+stairs(times, NBs, 'r', 'LineWidth', 1.5);
+stairs(times, NCs, 'g', 'LineWidth', 1.5);
+xlabel('Time'); ylabel('Population');
+legend('N_A', 'N_B', 'N_C');
+title('Gillespie Simulation: A \rightarrow B \rightarrow C \rightarrow A');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p8ex3.m =====
+% Exercise_3.m
+% Gillespie simulation for A + B <-> C
+clear; clc; close all;
+
+% Fixed parameters of your choosing
+rABC = 0.005; % Rate for A + B -> C
+rCAB = 0.2;   % Rate for C -> A + B
+NA_initial = 100; 
+NB_initial = 100; 
+NC_initial = 0;
+T = 50; 
+
+%% PART 1: Single Simulation Run
+t = 0; NA = NA_initial; NB = NB_initial; NC = NC_initial;
+times = t; NAs = NA; NBs = NB; NCs = NC;
+
+while t < T
+    a1 = rABC * NA * NB; % Dependent on BOTH N_A and N_B
+    a2 = rCAB * NC;
+    a0 = a1 + a2;
+    
+    if a0 == 0; break; end
+    
+    tau = -log(rand()) / a0;
+    if t + tau > T; break; end
+    
+    t = t + tau;
+    if rand() < a1 / a0
+        % A + B -> C
+        NA = NA - 1; NB = NB - 1; NC = NC + 1;
+    else
+        % C -> A + B
+        NC = NC - 1; NA = NA + 1; NB = NB + 1;
+    end
+    
+    times(end+1) = t; NAs(end+1) = NA; NBs(end+1) = NB; NCs(end+1) = NC;
+end
+
+figure('Name', 'Exercise 3: Single Simulation');
+stairs(times, NAs, 'b', 'LineWidth', 1.5); hold on;
+stairs(times, NBs, 'r--', 'LineWidth', 1.5); % Dashed to see overlap if NA=NB
+stairs(times, NCs, 'g', 'LineWidth', 1.5);
+xlabel('Time'); ylabel('Population');
+legend('N_A', 'N_B', 'N_C');
+title('Single Simulation: A + B \leftrightarrow C');
+grid on;
+
+%% PART 2: Looping Over Many Simulations for Histograms
+num_sims = 1000;
+final_NA = zeros(num_sims, 1);
+final_NB = zeros(num_sims, 1);
+final_NC = zeros(num_sims, 1);
+
+for i = 1:num_sims
+    t = 0; 
+    NA = NA_initial; 
+    NB = NB_initial; 
+    NC = NC_initial;
+    
+    while t < T
+        a1 = rABC * NA * NB;
+        a2 = rCAB * NC;
+        a0 = a1 + a2;
+        
+        if a0 == 0; break; end
+        
+        tau = -log(rand()) / a0;
+        
+        % Check if the next reaction exceeds the fixed end time T
+        if t + tau > T
+            break; 
+        end
+        
+        t = t + tau;
+        
+        if rand() < a1 / a0
+            NA = NA - 1; NB = NB - 1; NC = NC + 1;
+        else
+            NC = NC - 1; NA = NA + 1; NB = NB + 1;
+        end
+    end
+    
+    % Record final populations for this simulation
+    final_NA(i) = NA;
+    final_NB(i) = NB;
+    final_NC(i) = NC;
+end
+
+% Plotting Histograms
+figure('Name', 'Exercise 3: Histograms', 'Position', [100, 100, 1000, 300]);
+
+subplot(1,3,1);
+histogram(final_NA, 'FaceColor', 'b');
+title('Final Population N_A');
+xlabel('Population'); ylabel('Frequency');
+
+subplot(1,3,2);
+histogram(final_NB, 'FaceColor', 'r');
+title('Final Population N_B');
+xlabel('Population');
+
+subplot(1,3,3);
+histogram(final_NC, 'FaceColor', 'g');
+title('Final Population N_C');
+xlabel('Population');
+
+sgtitle(sprintf('Final Populations at T=%d over %d Simulations', T, num_sims));
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p9ex1.m =====
+r = 2.4;
+N = 20;
+
+X = zeros(1, N+1);
+X(1) = rand();
+
+for n = 1:N
+    X(n+1) = r*X(n) * (1 - X(n));
+end
+
+figure('Name', 'Exercise 1: Logistic Map');
+plot(0:N, X, 'ro-', 'MarkerFaceColor', 'k', 'LineWidth', 1);
+xlabel('i');
+ylabel('x_i');
+ylim([0, 1]);
+title(sprintf('Iterations of the Logistic Map (r = %.2f)', r));
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p9ex2.m =====
+N = 1000;
+
+R = linspace(0, 4, 2000);
+X = zeros(500, length(R));
+
+for j = 1:length(R)
+    r = R(j);
+    x = rand();
+
+    for n = 1:N
+        x = r * x * (1 - x);
+
+        if n > 500
+            X(n-500, j) = x;
+        end
+
+    end
+
+end
+
+figure('Name', 'Exercise 2: Logistic Map Orbit Diagram');
+plot(R, X, 'r.', 'MarkerSize', 1);
+xlabel('r');
+ylabel('x');
+xlim([0, 4]);
+ylim([0, 1]);
+title('Orbit Diagram for the Logistic Map');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p9ex3.m =====
+N = 1000;
+
+R = linspace(0, 4, 2000);
+X = zeros(500, length(R));
+
+for j = 1:length(R)
+    r = R(j);
+    x = rand();
+
+    for n = 1:N
+        x = r * sin(pi * x) / 4;
+
+        if n > 500
+            X(n-500, j) = x;
+        end
+
+    end
+
+end
+
+figure('Name', 'Exercise 3: Sine Map Orbit Diagram');
+plot(R, X, 'r.', 'MarkerSize', 1);
+xlabel('r');
+ylabel('x');
+xlim([0, 4]);
+ylim([0, 1]);
+title('Orbit Diagram for the Sine Map');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\p9ex4.m =====
+N = 1000;
+
+R = linspace(0.01, 4, 2000);
+lambda = zeros(size(R));
+
+for j = 1:length(R)
+    r = R(j);
+    x = rand();
+
+    lSum = 0;
+    for i = 0:N
+        deriv = abs(r * (1 - 2 * x));
+        if deriv > 0
+            lSum = lSum + log(deriv);
+        else
+            lSum = -Inf;
+            break;
+        end
+
+        x = r * x * (1 - x);
+
+    end
+    lambda(j) = lSum / (N + 1);
+
+end
+
+figure('Name', 'Exercise 4: Lyapunov Exponent');
+plot(R, lambda, 'b', 'LineWidth', 1); hold on;
+yline(0, 'r--', 'LineWidth', 1.2);
+xlabel('r');
+ylabel('\lambda');
+xlim([0, 4]);
+ylim([-3, 1]);
+title('Lyapunov Exponent for the Logistic Map');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\plant_herbivore.m =====
+function dydt = plant_herbivore(t, y, r_minus, delta_r, epsilon)
+% y(1) = P (Plants), y(2) = H (Herbivores)
+P = y(1);
+H = y(2);
+
+% Time-dependent r(t)
+r = r_minus + (delta_r / 2) * (tanh(epsilon * t) + 1);
+
+% The function g(P)
+g = (P^2 * exp(-0.025 * P)) / (P^2 + 100);
+
+% The ODEs
+dP = r*P - 0.02*P^2 - H*g;
+dH = (0.4 * exp(-0.025 * P) * g - 0.075) * H;
+
+dydt = [dP; dH];
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\GonzeRHS.m =====
+function dydt = GonzeRHS(~, y, vs) % ~ will be time but used ~ to avoid an unused variable error
+    % Evaluates the RHS of equations 1a-1c from Gonze and Goldbeter
+
+    % Parameter values from Figure 2 Caption
+    n  = 4;     
+    vm = 0.505; % Maximum rate of frq mRNA degradation (nM/h)
+    vd = 1.4;   % Maximum rate of FRQ degradation (nM/h)
+    ks = 0.5;   % Rate of FRQ synthesis (1/h)
+    k1 = 0.5;   % Transport into nucleus (1/h)
+    k2 = 0.6;   % Transport out of nucleus (1/h)
+    km = 0.5;   % Michaelis constant for mRNA degradation (nM)
+    kd = 0.13;  % Michaelis constant for FRQ degradation (nM)
+    KI = 1;     % Threshold constant (nM)
+
+    % defining our variables
+    M = y(1); % FRQ mRNA concentration
+    FC = y(2); % cytosolic FRQ protein concentration
+    FN = y(3); % nuclear FRQ protein concentration
+
+    % Model equations 1a-1c
+    dMdt = vs * (KI^n)/(KI^n + FN^n) - vm * M/(km + M);
+    dFCdt = ks * M - vd * FC/(kd + FC) - k1 * FC + k2 * FN;
+    dFNdt = k1 * FC - k2 * FN;
+
+    dydt = [dMdt; dFCdt; dFNdt]; % output as column vector for ode45
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\GonzeRHSCts.m =====
+function dydt = GonzeRHSCts(t, y, light, dark)
+% Evaluates the RHS of equations 1a-1c from Gonze and Goldbeter
+% With vs changing sinusoidally over 24h, max 6h, min 18h
+vs = (light + dark) / 2 + (light - dark)/2 * sin((pi/12)*t);
+
+% Parameter values from Figure 2 Caption
+n  = 4;     
+vm = 0.505; % Maximum rate of frq mRNA degradation (nM/h)
+vd = 1.4;   % Maximum rate of FRQ degradation (nM/h)
+ks = 0.5;   % Rate of FRQ synthesis (1/h)
+k1 = 0.5;   % Transport into nucleus (1/h)
+k2 = 0.6;   % Transport out of nucleus (1/h)
+km = 0.5;   % Michaelis constant for mRNA degradation (nM)
+kd = 0.13;  % Michaelis constant for FRQ degradation (nM)
+KI = 1;     % Threshold constant (nM)
+
+% defining our variables
+M = y(1); % FRQ mRNA concentration
+FC = y(2); % cytosolic FRQ protein concentration
+FN = y(3); % nuclear FRQ protein concentration
+
+% Model equations 1a-1c
+dMdt = vs * (KI^n)/(KI^n + FN^n) - vm * M/(km + M);
+dFCdt = ks * M - vd * FC/(kd + FC) - k1 * FC + k2 * FN;
+dFNdt = k1 * FC - k2 * FN;
+
+dydt = [dMdt; dFCdt; dFNdt]; % output as column vector for ode45
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\GonzeRHSPiecewise.m =====
+function dydt = GonzeRHSPiecewise(t, y, light, dark)
+% Evaluates the RHS of equations 1a-1c from Gonze and Goldbeter
+% With vs swapping every 12 hours
+
+if mod(t, 24) <= 12
+    vs = light;
+else
+    vs = dark;
+end
+
+% Parameter values from Figure 2 Caption
+n  = 4;     
+vm = 0.505; % Maximum rate of frq mRNA degradation (nM/h)
+vd = 1.4;   % Maximum rate of FRQ degradation (nM/h)
+ks = 0.5;   % Rate of FRQ synthesis (1/h)
+k1 = 0.5;   % Transport into nucleus (1/h)
+k2 = 0.6;   % Transport out of nucleus (1/h)
+km = 0.5;   % Michaelis constant for mRNA degradation (nM)
+kd = 0.13;  % Michaelis constant for FRQ degradation (nM)
+KI = 1;     % Threshold constant (nM)
+
+% defining our variables
+M = y(1); % FRQ mRNA concentration
+FC = y(2); % cytosolic FRQ protein concentration
+FN = y(3); % nuclear FRQ protein concentration
+
+% Model equations 1a-1c
+dMdt = vs * (KI^n)/(KI^n + FN^n) - vm * M/(km + M);
+dFCdt = ks * M - vd * FC/(kd + FC) - k1 * FC + k2 * FN;
+dFNdt = k1 * FC - k2 * FN;
+
+dydt = [dMdt; dFCdt; dFNdt]; % output as column vector for ode45
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\Q1.m =====
+% Simply run this file with GonzeRHS.m in the environment
+
+tspan = [0 192]; % 192 hours, as in Gonze 2000
+y0 = [0.1; 0.1; 0.1]; % positive initial conditions: M, FC, FN
+
+light = 2.2; % vs for constant light
+[tlight, ylight] = ode45(@(t,y) GonzeRHS(t, y, light), tspan, y0); % solve system
+% @ to define an anonymous function
+
+dark = 1.6; % vs for constant dark
+[tdark, ydark] = ode45(@(t,y) GonzeRHS(t, y, dark), tspan, y0); % solve system
+
+figure; % make a figure
+
+subplot(2,1,1); % 2x1 grid of plots, this is the first (top) plot
+plot(tlight, ylight(:,1), "-") %plot M against time
+title("Constant Light (vs=2.2)")
+xlabel("Time (h)")
+ylabel("M (nM)")
+grid on;
+
+subplot(2,1,2); % second (bottom plot)
+plot(tdark, ydark(:,1), "-")
+title("Constant Dark (vs=1.6)")
+xlabel("Time (h)")
+ylabel("M (nM)")
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\Q2.m =====
+% Simply run this file with GonzeRHSPiecewise.m in the environment
+
+tspan = [0 192]; % 192 hours, as in Gonze 2000
+y0 = [0.1; 0.1; 0.1]; % positive initial conditions: M, FC, FN
+
+vsMin = 1.6; % min vs
+
+vsMax1 = 2.25; % max vs
+% solve, with a max step size defined so we dont miss any of the high
+% frequency oscillations
+[t1, y1] = ode45(@(t,y) GonzeRHSPiecewise(t,y, vsMin, vsMax1), tspan, y0, odeset('MaxStep', 0.5)); 
+vsSqWave1 = vsMin + (vsMax1 - vsMin) * (mod(t1, 24) <= 12); % vs over time
+
+vsMax2 = 3.1; % new max vs
+%solve
+[t2, y2] = ode45(@(t,y) GonzeRHSPiecewise(t,y, vsMin, vsMax2), tspan, y0, odeset('MaxStep', 0.5)); 
+vsSqWave2 = vsMin + (vsMax2 - vsMin) * (mod(t2, 24) <= 12); % new vs over time
+
+%Plot the functions
+figure;
+subplot(2,1,1);
+hold on;
+plot(t1, y1(:,1), "-")
+plot(t1, vsSqWave1, "--")
+hold off;
+title('Piecewise Forcing (vsMax = 2.25)');
+xlabel('Time (h)'); 
+ylabel('M (nM)');
+legend('mRNA (M)', 'Forcing (v_s)');
+grid on;
+
+subplot(2,1,2);
+hold on;
+plot(t2, y2(:,1), "-")
+plot(t2, vsSqWave2, "--")
+hold off;
+title('Piecewise Forcing (vsMax = 3.1)');
+xlabel('Time (h)'); 
+ylabel('M (nM)');
+legend('mRNA (M)', 'Forcing (v_s)');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\Q3.m =====
+% Simply run this file with GonzeRHSCts.m in the environment
+
+tspan = [0 192]; % 192 hours, as in Gonze 2000
+y0 = [0.1; 0.1; 0.1]; % positive initial conditions: M, FC, FN
+
+%solve 
+vsMin = 1.6;
+
+vsMax1 = 2.25;
+% solve, max step size so we don't overshoot any high frequency oscillations
+[t1, y1] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsMax1), tspan, y0, odeset('MaxStep', 0.5));
+vsSin1 = (vsMax1 + vsMin)/2 + (vsMax1 - vsMin)/2 * sin((pi/12)*t1);
+
+vsMax2 = 3.1;
+% solve
+[t2, y2] = ode45(@(t,y) GonzeRHSCts(t,y, vsMin, vsMax2), tspan, y0, odeset('MaxStep', 0.5));
+vsSin2 = (vsMax2 + vsMin)/2 + (vsMax2 - vsMin)/2 * sin((pi/12)*t2);
+
+%plot
+figure;
+subplot(2,1,1);
+hold on;
+plot(t1, y1(:,1), "-")
+plot(t1, vsSin1, "--")
+hold off;
+title('Piecewise Forcing (vsMax = 2.25)');
+xlabel('Time (h)'); 
+ylabel('M (nM)');
+legend('mRNA (M)', 'Forcing (v_s)');
+grid on;
+
+subplot(2,1,2);
+hold on;
+plot(t2, y2(:,1), "-")
+plot(t2, vsSin1, "--")
+hold off;
+title('Piecewise Forcing (vsMax = 3.1)');
+xlabel('Time (h)'); 
+ylabel('M (nM)');
+legend('mRNA (M)', 'Forcing (v_s)');
+grid on;
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Group Project\Q4.m =====
+% Simply run this file with GonzeRHSCts.m in the environment
+
+% Parameters
+tRange = [0 4800];
+vsMin = 1.6; % fixed at 1.6
+% Selection of vsMax values in the middle of the intervals: [2.1, 8], 
+% [9.7, 10.7], [19,20] for parts a, b, c respectively
+vsMax = [5, 10.2, 19.5];
+% Initial conditions to get the required periodicity
+y0 = [0.1, 0.1, 0.1; 0.1, 0.1, 0.1; 4, 1, 0.5];
+% Desired periods, to plot vertical lines showing the period per vsMax
+periods = [24,72,96]; 
+% Number of peaks per period, per vsMax
+peaks = [1, 3, 2];
+% Tails chosen to display 10 periods at the end of the time interval, when
+% the behaviour has settled
+tails = [4560, 4080, 3840];
+% show the difference in time between consecutive peaks of equal height up
+% to these points, b and c take slightly longer to converge
+convergence = [600, 1200, 1200];
+QuestionLabels = {'Part A', 'Part B', 'Part C'};
+
+% Loop over the three parts
+for i = 1:3
+    figure;
+    % Solve the system
+    [t, y]  = ode45(@(t,y) GonzeRHSCts(t, y, vsMin, vsMax(i)), tRange, y0(i,:), odeset("MaxStep", 0.5));
+
+    % Subplot 1: Settled periodic behaviour after a long time period
+    subplot(2,1,1);
+    % Define the current tail we want to show
+    tail = t > tails(i);
+    vs_tail = vsMin + 0.5 * (vsMax(i) - vsMin) * (1 + sin(pi*t(tail)/12)); % compute the forcing for our plotted interval
+
+    plot(t(tail), y(tail, 1), "-", LineWidth=1.2);
+    hold on;
+    plot(t(tail), vs_tail, "r:", LineWidth=1.5); % plot the forcing
+    for x = tails(i):periods(i):4800
+        xline(x, 'k--', 'HandleVisibility', 'off', LineWidth=1.2) % Plot vertical lines one period apart, with no label in legend
+    end
+    hold off;
+    title(sprintf('vs_{max} = %.1f: ', vsMax(i)));
+    xlabel("Time (h)");
+    ylabel("mRNA (M)");
+    legend('mRNA (M)', 'Forcing (v_s)');
+    grid on;
+
+    % Subplot 2: Convergence plot (Peak to peak interval vs time)
+    subplot(2,1,2);
+    % Put M on equally spaced time so peak detection is reliable
+    % ode45 doesn't always take equal step sizes
+    tp = (tRange(1):0.01:tRange(2));
+    % Interpolate the value of M at each point in our equally spaced time
+    Mp = interp1(t, y(:,1), tp, "spline");
+
+    % Find the times the local maximums of M(t) are at
+    locs = tp(islocalmax(Mp) & (Mp > 0.5)); % Filters out noise that would be counted as a peak
+    currentLocs = locs(1:peaks(i):end); % Pick out every 1, 3, 2 peaks for each scenario as we have different numbers of peaks per period
+    EstPeriod = diff(currentLocs); % Differences in time between each peak we are measuring from
+    EndTime = currentLocs(2:end); % Plot each period at the time it ends
+    % Note this makes the convergence not start from zero
+
+    plot(EndTime, EstPeriod, "-", LineWidth=1.2) % plot the period against time
+    hold on;
+    yline(periods(i), "--", LineWidth=1.2) % plot a horizontal line to show where the plot should converge to
+    hold off;
+    xlim([0, convergence(i)]); %plot up to where the convergence has occurred
+    
+    legend("Current Period", "Target Period")
+    xlabel("Time (t)")
+    ylabel("Period of M (h)")
+    title(sprintf('Convergence of Oscillation Period to %dh', periods(i)));
+end
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Project\ProjectQ1.m =====
+% Parameters
+BetaBI = 0.051;
+BetaIP = 0.0969;
+r = 1 / 70;
+alpha = 0.47;
+
+Tspan = [1991, 3000];
+%Equations
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Project\ProjectQ2.m =====
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Project\ProjectQ3.m =====
+
+
+===== C:\Users\jhmer\OneDrive\Desktop\Modelling\Project\ProjectQ4.m =====
+
